@@ -50,6 +50,15 @@ _CLIENT_INFO = ClientInfo(
 _READ_ONLY_ANALYTICS_SCOPE = (
     "https://www.googleapis.com/auth/analytics.readonly"
 )
+# Edit scope — LOCAL FORK addition (not in upstream). Required by the Admin API
+# WRITE tools (create custom dimension / key event). NOTE: scope alone is not
+# enough — the service account must also hold an Editor/Administrator role on the
+# GA4 property, or writes return PERMISSION_DENIED.
+_EDIT_ANALYTICS_SCOPE = "https://www.googleapis.com/auth/analytics.edit"
+
+# Scopes requested for the credentials. Both are included so the read tools keep
+# working while the new write tools are authorized.
+_ANALYTICS_SCOPES = [_READ_ONLY_ANALYTICS_SCOPE, _EDIT_ANALYTICS_SCOPE]
 
 # Lock to ensure client and credential creation is thread-safe
 _client_lock = threading.Lock()
@@ -81,7 +90,7 @@ def _get_credentials():
     if _CREDENTIALS is None:
         with prevent_stdio_inheritance():
             _CREDENTIALS, _ = google.auth.default(
-                scopes=[_READ_ONLY_ANALYTICS_SCOPE]
+                scopes=_ANALYTICS_SCOPES
             )
     return _CREDENTIALS
 

@@ -54,6 +54,10 @@ from analytics_mcp.tools.reporting.conversions import (
     run_conversions_report,
     _run_conversions_report_description,
 )
+from analytics_mcp.tools.admin.write import (
+    create_custom_dimension,
+    create_key_event,
+)
 
 run_report_with_description = FunctionTool(run_report)
 run_report_with_description.description = _run_report_description()
@@ -81,6 +85,9 @@ tools = [
     run_realtime_report_with_description,
     run_funnel_report_with_description,
     run_conversions_report_with_description,
+    # --- LOCAL FORK: Admin API WRITE tools (not in upstream) ---
+    FunctionTool(create_custom_dimension),
+    FunctionTool(create_key_event),
 ]
 
 tool_map = {t.name: t for t in tools}
