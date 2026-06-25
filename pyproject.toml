@@ -1,7 +1,8 @@
 [project]
 name = "analytics-mcp"
-description = "MCP server for Google Analytics"
-version = "0.6.0"
+description = "Fork of the Google Analytics MCP server, adding GA4 Admin API write tools (custom dimensions, key events). Maintained by adtechnacity."
+# Local version segment marks divergence from upstream 0.6.0; not published to PyPI.
+version = "0.6.0+adtechnacity.1"
 # Lower bound of 3.10 due to the 'mcp' dependency:
 # https://github.com/modelcontextprotocol/python-sdk/blob/main/pyproject.toml
 requires-python = ">=3.10"
@@ -30,19 +31,25 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Scientific/Engineering :: Information Analysis",
 ]
+# Upstream authors, retained for attribution (Apache-2.0).
 authors = [
     { name = "Josh Radcliff", email = "jradcliff@users.noreply.github.com" },
     { name = "Matt Landers", email = "matt-landers@users.noreply.github.com" },
 ]
+maintainers = [
+    { name = "adtechnacity", email = "luis@adtechnacity.com" },
+]
 
 [project.urls]
-homepage = "https://github.com/googleanalytics/google-analytics-mcp"
-repository = "https://github.com/googleanalytics/google-analytics-mcp.git"
-issues = "https://github.com/googleanalytics/google-analytics-mcp/issues"
+homepage = "https://github.com/adtechnacity/ga-mcp"
+repository = "https://github.com/adtechnacity/ga-mcp.git"
+issues = "https://github.com/adtechnacity/ga-mcp/issues"
+upstream = "https://github.com/googleanalytics/google-analytics-mcp"
 
 [project.scripts]
+ga-mcp = "analytics_mcp.server:run_server"
+# Upstream script names, kept for drop-in backwards compatibility.
 analytics-mcp = "analytics_mcp.server:run_server"
-# The previous name of the script. Kept for backwards compatibility.
 google-analytics-mcp = "analytics_mcp.server:run_server"
 
 [project.optional-dependencies]

@@ -1,20 +1,29 @@
-# Google Analytics MCP Server (Experimental)
+# Google Analytics MCP Server — adtechnacity fork (Experimental)
 
-[![PyPI version](https://img.shields.io/pypi/v/analytics-mcp.svg)](https://pypi.org/project/analytics-mcp/)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![GitHub branch check runs](https://img.shields.io/github/check-runs/googleanalytics/google-analytics-mcp/main)](https://github.com/googleanalytics/google-analytics-mcp/actions?query=branch%3Amain++)
-[![PyPI - Downloads](https://img.shields.io/pypi/dm/analytics-mcp)](https://pypi.org/project/analytics-mcp/)
-[![GitHub stars](https://img.shields.io/github/stars/googleanalytics/google-analytics-mcp?style=social)](https://github.com/googleanalytics/google-analytics-mcp/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/googleanalytics/google-analytics-mcp?style=social)](https://github.com/googleanalytics/google-analytics-mcp/network/members)
-[![YouTube Video Views](https://img.shields.io/youtube/views/PT4wGPxWiRQ)](https://www.youtube.com/watch?v=PT4wGPxWiRQ)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-This repo contains the source code for running a local
-[MCP](https://modelcontextprotocol.io) server that interacts with APIs for
+> **This is a fork.** It is based on
+> [`googleanalytics/google-analytics-mcp`](https://github.com/googleanalytics/google-analytics-mcp)
+> (Apache-2.0) and maintained at
+> [`adtechnacity/ga-mcp`](https://github.com/adtechnacity/ga-mcp). It adds
+> **Google Analytics Admin API _write_ tools** — `create_custom_dimension` and
+> `create_key_event` — on top of the upstream read-only server, and broadens the
+> requested OAuth scope to include `analytics.edit` so those tools can run.
+>
+> Everything from upstream still works unchanged. The Python package/module is
+> still `analytics_mcp` and the entry point is still
+> `python -m analytics_mcp.server`, so it's a drop-in replacement. This fork is
+> **not published to PyPI** — run it from source (see [Setup](#setup-instructions-)).
+>
+> ⚠️ The write tools make **permanent property-configuration changes**. Beyond
+> the `analytics.edit` scope, the authenticated principal must also hold an
+> **Editor / Administrator** role on the target GA4 property, or the Admin API
+> returns `PERMISSION_DENIED`.
+
+This repo runs a local [MCP](https://modelcontextprotocol.io) server that
+interacts with APIs for
 [Google Analytics](https://support.google.com/analytics).
-
-Join the discussion and ask questions in the
-[🤖-analytics-mcp channel](https://discord.com/channels/971845904002871346/1398002598665257060)
-on Discord.
 
 ## Tools 🛠️
 
@@ -32,11 +41,14 @@ to provide several
 - `get_property_details`: Returns details about a property.
 - `list_google_ads_links`: Returns a list of links to Google Ads accounts for
   a property.
+- `list_property_annotations`: Returns the annotations configured on a property.
 
 ### Run core reports 📙
 
 - `run_report`: Runs a Google Analytics report using the Data API.
 - `run_funnel_report`: Runs a Google Analytics funnel report using the Data API.
+- `run_conversions_report`: Runs a Google Analytics conversions report using the
+  Data API.
 - `get_custom_dimensions_and_metrics`: Retrieves the custom dimensions and
   metrics for a specific property.
 
@@ -45,23 +57,41 @@ to provide several
 - `run_realtime_report`: Runs a Google Analytics realtime report using the
   Data API.
 
+### Write / configure a property (fork addition) ✍️
+
+> Not in the upstream read-only server. These make **permanent** changes and
+> require the `analytics.edit` scope **and** an Editor / Administrator role on
+> the target property.
+
+- `create_custom_dimension`: Creates a custom dimension on a GA4 property —
+  permanently registers an event/user/item parameter so it becomes reportable.
+- `create_key_event`: Marks an event as a Key Event / conversion on a GA4
+  property.
+
 ## Setup instructions 🔧
-
-✨ Watch the [Google Analytics MCP Setup
-Tutorial](https://youtu.be/nS8HLdwmVlY) on YouTube for a step-by-step
-walkthrough of these instructions.
-
-[![Watch the video](https://img.youtube.com/vi/nS8HLdwmVlY/mqdefault.jpg)](https://www.youtube.com/watch?v=nS8HLdwmVlY)
 
 Setup involves the following steps:
 
-1.  Configure Python.
+1.  Install a runner ([`uv`](https://docs.astral.sh/uv/) recommended).
+1.  Get the fork (clone it).
+1.  Enable the Google Analytics APIs in your Google Cloud project.
 1.  Configure credentials for Google Analytics.
-1.  Configure Gemini.
+1.  Configure your MCP client (Gemini, Claude Code, …).
 
-### Configure Python 🐍
+### Install a runner 🐍
 
-[Install pipx](https://pipx.pypa.io/stable/#install-pipx).
+Install [`uv`](https://docs.astral.sh/uv/getting-started/installation/) (used to
+run the server from source). [`pipx`](https://pipx.pypa.io/stable/#install-pipx)
+also works if you prefer to run a branch straight from GitHub.
+
+### Get the fork ⬇️
+
+```shell
+git clone https://github.com/adtechnacity/ga-mcp.git
+```
+
+Note the absolute path to the clone — you'll reference it as `PATH_TO_REPO`
+below.
 
 ### Enable APIs in your project ✅
 
@@ -75,14 +105,21 @@ to enable the following APIs in your Google Cloud project:
 
 Configure your [Application Default Credentials
 (ADC)](https://cloud.google.com/docs/authentication/provide-credentials-adc).
-Make sure the credentials are for a user with access to your Google Analytics
-accounts or properties.
+Make sure the credentials are for a principal with access to your Google
+Analytics accounts or properties.
 
-Credentials must include the Google Analytics read-only scope:
+This fork requests **two** scopes — the read scope used by all read tools, and
+the edit scope required by the write tools:
 
 ```
 https://www.googleapis.com/auth/analytics.readonly
+https://www.googleapis.com/auth/analytics.edit
 ```
+
+If you only intend to use the read tools, the edit scope is harmless (it's still
+requested, but unused). To actually create custom dimensions / key events, the
+principal must **also** hold an **Editor / Administrator** role on the target GA4
+property — the scope alone is not enough.
 
 Check out
 [Manage OAuth Clients](https://support.google.com/cloud/answer/15549257)
@@ -95,7 +132,7 @@ Here are some sample `gcloud` commands you might find useful:
 
   ```shell
   gcloud auth application-default login \
-    --scopes https://www.googleapis.com/auth/analytics.readonly,https://www.googleapis.com/auth/cloud-platform \
+    --scopes https://www.googleapis.com/auth/analytics.readonly,https://www.googleapis.com/auth/analytics.edit,https://www.googleapis.com/auth/cloud-platform \
     --client-id-file=YOUR_CLIENT_JSON_FILE
   ```
 
@@ -104,16 +141,17 @@ Here are some sample `gcloud` commands you might find useful:
   ```shell
   gcloud auth application-default login \
     --impersonate-service-account=SERVICE_ACCOUNT_EMAIL \
-    --scopes=https://www.googleapis.com/auth/analytics.readonly,https://www.googleapis.com/auth/cloud-platform
+    --scopes=https://www.googleapis.com/auth/analytics.readonly,https://www.googleapis.com/auth/analytics.edit,https://www.googleapis.com/auth/cloud-platform
   ```
 
 When the `gcloud auth application-default` command completes, copy the
-`PATH_TO_CREDENTIALS_JSON` file location printed to the console in the
-following message. You'll need this for the next step!
+`PATH_TO_CREDENTIALS_JSON` file location printed to the console. You'll need it
+for the next step.
 
-```
-Credentials saved to file: [PATH_TO_CREDENTIALS_JSON]
-```
+> Using a **service account** (e.g. for headless / CI use)? Set
+> `GOOGLE_APPLICATION_CREDENTIALS` to the key file in your MCP client `env`
+> (see below). Remember the service account still needs the Editor /
+> Administrator property role for writes.
 
 ### Configure Gemini
 
@@ -122,25 +160,27 @@ Credentials saved to file: [PATH_TO_CREDENTIALS_JSON]
     or [Gemini Code
     Assist](https://marketplace.visualstudio.com/items?itemName=Google.geminicodeassist).
 
-1.  Create or edit the file at `~/.gemini/settings.json`, adding your server
-    to the `mcpServers` list.
-
-    Replace `PATH_TO_CREDENTIALS_JSON` with the path you copied in the previous
-    step.
-
-    We also recommend that you add a `GOOGLE_CLOUD_PROJECT` attribute to the
-    `env` object. Replace `YOUR_PROJECT_ID` in the following example with the
-    [project ID](https://support.google.com/googleapi/answer/7014113) of your
-    Google Cloud project.
+1.  Create or edit `~/.gemini/settings.json`, adding the server to the
+    `mcpServers` list. Replace `PATH_TO_REPO` with the path to your clone and
+    `YOUR_PROJECT_ID` with your
+    [project ID](https://support.google.com/googleapi/answer/7014113). Set
+    `GOOGLE_APPLICATION_CREDENTIALS` only if you're using a service-account key
+    file rather than ADC.
 
     ```json
     {
       "mcpServers": {
         "analytics-mcp": {
-          "command": "pipx",
-          "args": ["run", "analytics-mcp"],
+          "command": "uv",
+          "args": [
+            "--directory",
+            "PATH_TO_REPO",
+            "run",
+            "python",
+            "-m",
+            "analytics_mcp.server"
+          ],
           "env": {
-            "GOOGLE_APPLICATION_CREDENTIALS": "PATH_TO_CREDENTIALS_JSON",
             "GOOGLE_PROJECT_ID": "YOUR_PROJECT_ID"
           }
         }
@@ -150,25 +190,24 @@ Credentials saved to file: [PATH_TO_CREDENTIALS_JSON]
 
 ### Configure Claude Code
 
-1.  Add the MCP server with the following command:
+Add the MCP server, running it from your clone with `uv`. Replace `PATH_TO_REPO`
+with the path to your clone and `YOUR_PROJECT_ID` with your
+[project ID](https://support.google.com/googleapi/answer/7014113).
 
-    Replace `PATH_TO_CREDENTIALS_JSON` with the path you copied in the previous
-    step, and replace `YOUR_PROJECT_ID` with the
-    [project ID](https://support.google.com/googleapi/answer/7014113) of your
-    Google Cloud project.
+```shell
+claude mcp add analytics-mcp \
+  --scope user \
+  -e "GOOGLE_PROJECT_ID=YOUR_PROJECT_ID" \
+  -- uv --directory PATH_TO_REPO run python -m analytics_mcp.server
+```
 
-    ```shell
-    claude mcp add analytics-mcp \
-      --scope user \
-      -e "GOOGLE_APPLICATION_CREDENTIALS=PATH_TO_CREDENTIALS_JSON" \
-      -e "GOOGLE_PROJECT_ID=YOUR_PROJECT_ID" \
-      -- pipx run analytics-mcp
-    ```
+Add `-e "GOOGLE_APPLICATION_CREDENTIALS=PATH_TO_CREDENTIALS_JSON"` if you're
+authenticating with a service-account key file instead of ADC.
 
 ## Try it out 🥼
 
-Launch Gemini Code Assist or Gemini CLI and type `/mcp`. You should see
-`analytics-mcp` listed in the results.
+Launch your MCP client and list the available servers (e.g. `/mcp` in Gemini or
+Claude Code). You should see `analytics-mcp` with **11** tools.
 
 Here are some sample prompts to get you started:
 
@@ -190,17 +229,28 @@ Here are some sample prompts to get you started:
   what are the most popular events in my Google Analytics property in the last 180 days?
   ```
 
-- Ask about signed-in users:
-
-  ```
-  were most of my users in the last 6 months logged in?
-  ```
-
 - Ask about property configuration:
 
   ```
   what are the custom dimensions and custom metrics in my property?
   ```
+
+- Use a write tool (needs the edit scope + an Editor role on the property):
+
+  ```
+  create an event-scoped custom dimension named "Respin Genre" for the
+  parameter fs_respin_genre on property 123456789
+  ```
+
+## Relationship to upstream 🔗
+
+This fork tracks
+[`googleanalytics/google-analytics-mcp`](https://github.com/googleanalytics/google-analytics-mcp)
+as `upstream`. The only additions are the two Admin-API write tools and the
+`analytics.edit` scope; the read tools are unchanged. Source-file copyright
+headers from upstream are retained (Apache-2.0). Generally-useful fixes are
+welcome here, but consider sending broadly-applicable changes upstream too — see
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Contributing ✨
 
